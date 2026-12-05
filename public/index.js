@@ -417,10 +417,10 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
                 const carriageWorld = getTrainHistoryPoint(
                     getPlayerId(player),
                     displayPos,
-                    80 * carriageIndex,
+                    72 * carriageIndex,
                 ) ?? {
-                    x: displayPos.x - Math.cos(frontAngle) * 80 * carriageIndex,
-                    y: displayPos.y - Math.sin(frontAngle) * 80 * carriageIndex,
+                    x: displayPos.x - Math.cos(frontAngle) * 72 * carriageIndex,
+                    y: displayPos.y - Math.sin(frontAngle) * 72 * carriageIndex,
                 };
                 const carriageCanvas = worldToCanvas(carriageWorld.x, carriageWorld.y);
                 const carriageScreenX =
@@ -1034,8 +1034,8 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     if (carriageCount === 0) return;
 
     // Leave a clearly visible gap between carriage bodies at normal map zoom.
-    const carriageSpacing = 80;
-    const halfVehicleLength = 4;
+    const carriageSpacing = 72;
+    const halfVehicleLength = 3.6;
 
     const pointBehind = (distance) => {
         const point = getTrainHistoryPoint(
@@ -1079,22 +1079,22 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
         context.lineWidth = 0.35;
         context.fillRect(
             -halfVehicleLength * trainScale,
-            -2.1 * trainScale,
+            -1.9 * trainScale,
             halfVehicleLength * 2 * trainScale,
-            4.2 * trainScale,
+            3.8 * trainScale,
         );
         context.strokeRect(
             -halfVehicleLength * trainScale,
-            -2.5 * trainScale,
+            -1.9 * trainScale,
             halfVehicleLength * 2 * trainScale,
-            5 * trainScale,
+            3.8 * trainScale,
         );
         context.fillStyle = "rgba(18, 31, 48, 0.8)";
         context.fillRect(
-            -3.4 * trainScale,
+            -3.05 * trainScale,
             -1.6 * trainScale,
-            6.8 * trainScale,
-            1.05 * trainScale,
+            6.1 * trainScale,
+            1.03.8 * trainScale,
         );
         context.restore();
     }
