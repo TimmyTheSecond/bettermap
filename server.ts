@@ -2,26 +2,23 @@ import { Context, Hono } from "hono";
 import { serveStatic, upgradeWebSocket, websocket } from "@hono/bun";
 import { WSContext } from "hono/ws";
 import z from "zod/v4";
-import { generateTileVariants } from "./tile-images";
+// import { generateTileVariants } from "./tile-images";
 
-generateTileVariants().catch((error) => {
-	console.error("Tile variant generation failed:", error);
-});
+// generateTileVariants().catch((error) => {
+// 	console.error("Tile variant generation failed:", error);
+// });
 
 const playersCache: Map<string, number[]> = new Map();
 const serverTimeouts: Map<string, NodeJS.Timeout> = new Map();
 
-const trainSchema = z.xor([
-	z.array(z.string()).length(4),
-	z.strictObject({
-		destination: z.string(),
-		trainClass: z.string(),
-		headcode: z.string(),
-		trainType: z.string(),
-		trainSpeed: z.number().optional(),
-		carriageAmount: z.number().optional(),
-	}),
-]);
+const trainSchema = z.strictObject({
+	destination: z.string(),
+	trainClass: z.string(),
+	headcode: z.string(),
+	trainType: z.string(),
+	trainSpeed: z.number().optional(),
+	carriageAmount: z.number().optional(),
+});
 
 const playerSchema = z.strictObject({
 	username: z.string(),
@@ -131,13 +128,9 @@ async function positionsApi(context: Context) {
 			400,
 		);
 	}
-	const { token: bodyToken, ...data } = result.data;
-	// once all Dovedale servers migrate to version using headers, body token support will be removed
+	const data = result.data;
 	const authorizationHeader = context.req.header("Authorization");
-	if (
-		authorizationHeader !== `Bearer ${ROBLOX_TOKEN}` &&
-		bodyToken !== ROBLOX_TOKEN
-	) {
+	if (authorizationHeader !== `Bearer ${ROBLOX_TOKEN}`) {
 		return context.text("Invalid token", 401);
 	}
 
@@ -145,15 +138,7 @@ async function positionsApi(context: Context) {
 		username: player.username,
 		userId: player.userId,
 		position: player.position,
-		// will be completely replaced after servers have been migrated to h7
-		trainData: Array.isArray(player.trainData)
-			? {
-					destination: player.trainData[0],
-					trainClass: player.trainData[1],
-					headcode: player.trainData[2],
-					trainType: player.trainData[3],
-				}
-			: player.trainData,
+		trainData: player.trainData,
 		box: player.box,
 	}));
 

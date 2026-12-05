@@ -1,11 +1,11 @@
 const WORLD_BOUNDS = {
     TOP_LEFT: { x: -23818, y: -10426 },
-    BOTTOM_RIGHT: { x: 14911, y: 13693 },
+    BOTTOM_RIGHT: { x: 15355, y: 13854 },
 };
 
 const WORLD_WIDTH = WORLD_BOUNDS.BOTTOM_RIGHT.x - WORLD_BOUNDS.TOP_LEFT.x;
 const WORLD_HEIGHT = WORLD_BOUNDS.BOTTOM_RIGHT.y - WORLD_BOUNDS.TOP_LEFT.y;
-const WORLD_CENTER = {
+const WORLD_CENTER = { 
     x: (WORLD_BOUNDS.TOP_LEFT.x + WORLD_BOUNDS.BOTTOM_RIGHT.x) / 2,
     y: (WORLD_BOUNDS.TOP_LEFT.y + WORLD_BOUNDS.BOTTOM_RIGHT.y) / 2,
 };
@@ -14,9 +14,9 @@ const STALE_SERVER_TIMEOUT = 30_000;
 
 const MAP_CONFIG = {
     rows: 1,
-    columns: 16,
-    totalWidth: 19366,
-    totalHeight: 12061,
+    columns: 8,
+    totalWidth: 26449,
+    totalHeight: 16383,
 };
 
 const AREA_MARKERS = {
@@ -621,7 +621,7 @@ const createWebSocket = () => {
 
     state.ws = new WebSocket(
       (location.protocol == "http:" ? "ws://" : "wss://") +
-        `${window.location.host}/api/ws`,
+        `map.dovedale.uk/api/ws`,
     );
 
     state.ws.addEventListener("open", () => {
@@ -840,7 +840,7 @@ const updateServerList = (data = null) => {
         const count = Array.isArray(state.serverData[jobId]?.players)
             ? state.serverData[jobId].players.length
             : 0;
-        return `${name} (${count} / 40 players)`;
+        return `${name} (${count} / 50 players)`;
     };
 
     const selectedValue = elements.serverSelect.value;
@@ -1189,10 +1189,8 @@ const drawScene = () => {
     });
 };
 
-const getTileUrl = (row, column, quality) => {
-    const tileName = `row-${row + 1}-column-${column + 1}`;
-    if (quality === "high") return `/images/${tileName}.png?v=1`;
-    return `/images/generated/${tileName}-${quality}.webp`;
+const getTileUrl = (_row, column, quality) => {
+    return `/images/columns/${quality}/column-${column}.webp`;
 };
 
 const loadMapImages = () => {
