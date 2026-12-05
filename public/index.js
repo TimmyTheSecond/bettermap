@@ -407,6 +407,36 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
         const distance = Math.hypot(screenX - canvasX, screenY - canvasY);
 
         if (distance <= hitRadius) return player;
+
+        // Treat every carriage as part of the same train for hover and tooltip.
+        if (player.trainData?.carriageAmount > 0) {
+            const count = Math.min(30, Math.floor(player.trainData.carriageAmount));
+            const frontAngle = state.previousPlayerPosition[getPlayerId(player)]?.angle ?? 0;
+            const transformScale = Math.abs(transform.a);
+            for (let carriageIndex = 1; carriageIndex <= count; carriageIndex++) {
+                const carriageWorld = getTrainHistoryPoint(
+                    getPlayerId(player),
+                    displayPos,
+                    160 * carriageIndex,
+                ) ?? {
+                    x: displayPos.x - Math.cos(frontAngle) * 160 * carriageIndex,
+                    y: displayPos.y - Math.sin(frontAngle) * 160 * carriageIndex,
+                };
+                const carriageCanvas = worldToCanvas(carriageWorld.x, carriageWorld.y);
+                const carriageScreenX =
+                    carriageCanvas.x * transform.a +
+                    carriageCanvas.y * transform.c +
+                    transform.e;
+                const carriageScreenY =
+                    carriageCanvas.x * transform.b +
+                    carriageCanvas.y * transform.d +
+                    transform.f;
+                const carriageHitRadius = Math.max(5, 6 * 0.4 * transformScale);
+                if (Math.hypot(carriageScreenX - canvasX, carriageScreenY - canvasY) <= carriageHitRadius) {
+                    return player;
+                }
+            }
+        }
     }
 
     return null;
@@ -1198,7 +1228,7 @@ const drawScene = () => {
                 player,
                 displayPos,
                 markerAngle,
-                isPinned || isHovered ? 0.5 : 0.4,
+                isPinned || isHovered ? 0.4 : 0.32,
                 getPlayerColor(name),
                 isPinned || isHovered,
             );
@@ -1207,7 +1237,7 @@ const drawScene = () => {
             //  check train.svg. can't access the DOM of a svg within a <img>, but want to be able to dynamically color.
             //  draw the train by hand!
             const trainMarkerDim = { x: 12, y: 6 };
-            const trainScale = isPinned || isHovered ? 0.5 : 0.4;
+            const trainScale = isPinned || isHovered ? 0.4 : 0.32;
             context.translate(canvasPosition.x, canvasPosition.y);
             context.rotate(markerAngle);
             context.scale(trainScale, trainScale);
