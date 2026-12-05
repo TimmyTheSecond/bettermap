@@ -941,15 +941,15 @@ const interpolateBufferedPosition = (buffer, index, time) => {
     const t2 = ratio * ratio;
     const t3 = t2 * ratio;
 
-    const tangent = (before, after) => {
+    const tangent = (before, after, key) => {
         const span = after.t - before.t;
         if (span <= 0) return 0;
-        return (after - before) / span * duration;
+        return ((after[key] - before[key]) / span) * duration;
     };
 
     const interpolateAxis = (key) => {
-        const m0 = tangent(previous, b)[key];
-        const m1 = tangent(a, next)[key];
+        const m0 = tangent(previous, b, key);
+        const m1 = tangent(a, next, key);
         const h00 = 2 * t3 - 3 * t2 + 1;
         const h10 = t3 - 2 * t2 + ratio;
         const h01 = -2 * t3 + 3 * t2;
