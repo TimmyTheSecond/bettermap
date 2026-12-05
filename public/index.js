@@ -1011,7 +1011,7 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     if (carriageCount === 0) return;
 
     // Leave a clearly visible gap between carriage bodies at normal map zoom.
-    const carriageSpacing = 140;
+    const carriageSpacing = 110;
     const halfVehicleLength = 5.5;
 
     const pointBehind = (distance) => {
@@ -1053,7 +1053,7 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
         context.rotate(angle);
         context.fillStyle = color;
         context.strokeStyle = highlighted ? "#ffffff" : "#171717";
-        context.lineWidth = 0.65;
+        context.lineWidth = 0.35;
         context.fillRect(
             -halfVehicleLength * trainScale,
             -2.5 * trainScale,
