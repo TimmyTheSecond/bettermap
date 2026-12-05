@@ -807,12 +807,19 @@ const updateServerList = (data = null) => {
         playersArray.forEach((player) => {
             const td = player.trainData;
             if (!td || typeof td !== "object" || Array.isArray(td)) return;
+            const carriageValue = td.carriageAmount ?? td.carriageCount ?? td.carriages;
+            const carriageTotal = Array.isArray(carriageValue)
+                ? carriageValue.length
+                : Number(carriageValue);
             player.trainData = {
                 destination: td.destination || "Unknown",
                 trainClass: td.class || "Unknown",
                 headcode: td.headcode || "----",
                 trainType: td.headcodeClass || "",
                 trainSpeed: typeof td.trainSpeed === "number" ? td.trainSpeed : null,
+                carriageAmount: Number.isFinite(carriageTotal)
+                    ? Math.max(0, Math.min(30, Math.floor(carriageTotal)))
+                    : 0,
             };
         });
     }
@@ -903,6 +910,101 @@ const getDisplayPosition = (userId, fallback) => {
     }
 
     return fallback;
+};
+
+const findPositionAlongTrainHistory = (userId, frontPosition, distanceBack) => {
+    const samples = state.positionBuffer[userId];
+    if (!Array.isArray(samples) || samples.length === 0) return null;
+
+    const renderTimestamp = Date.now() - BUFFER_DELAY;
+    const olderSamples = samples
+        .filter((sample) => sample.t < renderTimestamp)
+        .slice()
+        .reverse();
+
+    let previous = { x: frontPosition.x, y: frontPosition.y };
+    let remainingDistance = distanceBack;
+
+    for (const sample of olderSamples) {
+        const dx = sample.x - previous.x;
+        const dy = sample.y - previous.y;
+        const segmentDistance = Math.hypot(dx, dy);
+
+        if (segmentDistance < 0.001) continue;
+
+        if (segmentDistance >= remainingDistance) {
+            const fraction = remainingDistance / segmentDistance;
+            const worldPoint = {
+                x: previous.x + dx * fraction,
+                y: previous.y + dy * fraction,
+            };
+            const newerCanvasPoint = worldToCanvas(previous.x, previous.y);
+            const olderCanvasPoint = worldToCanvas(worldPoint.x, worldPoint.y);
+
+            return {
+                position: worldPoint,
+                angle: Math.atan2(
+                    newerCanvasPoint.y - olderCanvasPoint.y,
+                    newerCanvasPoint.x - olderCanvasPoint.x,
+                ),
+            };
+        }
+
+        remainingDistance -= segmentDistance;
+        previous = { x: sample.x, y: sample.y };
+    }
+
+    return null;
+};
+
+const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, trainScale, color, highlighted) => {
+    const requestedCount = Number(player.trainData?.carriageAmount) || 0;
+    const carriageCount = Math.max(0, Math.min(30, Math.floor(requestedCount)));
+    if (carriageCount === 0) return;
+
+    const gapInWorldUnits = 118;
+
+    for (let index = 1; index <= carriageCount; index++) {
+        const historicalPoint = findPositionAlongTrainHistory(
+            getPlayerId(player),
+            frontPosition,
+            gapInWorldUnits * index,
+        );
+
+        let carriageWorldPosition;
+        let carriageAngle;
+
+        if (historicalPoint) {
+            carriageWorldPosition = historicalPoint.position;
+            carriageAngle = historicalPoint.angle;
+        } else {
+            carriageWorldPosition = {
+                x: frontPosition.x - Math.cos(frontAngle) * gapInWorldUnits * index,
+                y: frontPosition.y - Math.sin(frontAngle) * gapInWorldUnits * index,
+            };
+            carriageAngle = Math.atan2(
+                Math.sin(frontAngle) * WORLD_HEIGHT / WORLD_WIDTH,
+                Math.cos(frontAngle),
+            );
+        }
+
+        const pointOnCanvas = worldToCanvas(
+            carriageWorldPosition.x,
+            carriageWorldPosition.y,
+        );
+
+        context.save();
+        context.translate(pointOnCanvas.x, pointOnCanvas.y);
+        context.rotate(carriageAngle);
+        context.fillStyle = color;
+        context.strokeStyle = highlighted ? "#ffffff" : "#171717";
+        context.lineWidth = 0.65;
+        context.fillRect(-5.2 * trainScale, -2.5 * trainScale, 10.4 * trainScale, 5 * trainScale);
+        context.strokeRect(-5.2 * trainScale, -2.5 * trainScale, 10.4 * trainScale, 5 * trainScale);
+        context.fillStyle = "rgba(18, 31, 48, 0.8)";
+        context.fillRect(-3.8 * trainScale, -1.6 * trainScale, 7.6 * trainScale, 1.05 * trainScale);
+        context.restore();
+    }
 };
 
 const startAnimationLoop = () => {
@@ -1052,6 +1154,15 @@ const drawScene = () => {
                     }
                 }
             }
+
+            drawCarriagesFromMovementHistory(
+                player,
+                displayPos,
+                markerAngle,
+                isPinned || isHovered ? 0.5 : 0.4,
+                getPlayerColor(name),
+                isPinned || isHovered,
+            );
 
             // DRAW TRAIN
             //  check train.svg. can't access the DOM of a svg within a <img>, but want to be able to dynamically color.
