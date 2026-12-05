@@ -417,10 +417,10 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
                 const carriageWorld = getTrainHistoryPoint(
                     getPlayerId(player),
                     displayPos,
-                    90 * carriageIndex,
+                    80 * carriageIndex,
                 ) ?? {
-                    x: displayPos.x - Math.cos(frontAngle) * 90 * carriageIndex,
-                    y: displayPos.y - Math.sin(frontAngle) * 90 * carriageIndex,
+                    x: displayPos.x - Math.cos(frontAngle) * 80 * carriageIndex,
+                    y: displayPos.y - Math.sin(frontAngle) * 80 * carriageIndex,
                 };
                 const carriageCanvas = worldToCanvas(carriageWorld.x, carriageWorld.y);
                 const carriageScreenX =
@@ -952,6 +952,29 @@ const getDisplayPosition = (userId, fallback) => {
     return fallback;
 };
 
+const getBufferedPositionAtTime = (buffer, time) => {
+    if (!Array.isArray(buffer) || buffer.length === 0) return null;
+    if (time <= buffer[0].t) return { x: buffer[0].x, y: buffer[0].y };
+    if (time >= buffer[buffer.length - 1].t) {
+        const last = buffer[buffer.length - 1];
+        return { x: last.x, y: last.y };
+    }
+
+    for (let i = 0; i < buffer.length - 1; i++) {
+        const a = buffer[i];
+        const b = buffer[i + 1];
+        if (a.t <= time && time <= b.t) {
+            const duration = b.t - a.t;
+            const ratio = duration > 0 ? (time - a.t) / duration : 1;
+            return {
+                x: a.x + (b.x - a.x) * ratio,
+                y: a.y + (b.y - a.y) * ratio,
+            };
+        }
+    }
+    return null;
+};
+
 const getTrainHistoryPoint = (userId, frontPosition, distanceBack) => {
     const samples = state.positionBuffer[userId];
     if (!Array.isArray(samples) || samples.length < 2) return null;
@@ -1011,8 +1034,8 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     if (carriageCount === 0) return;
 
     // Leave a clearly visible gap between carriage bodies at normal map zoom.
-    const carriageSpacing = 90;
-    const halfVehicleLength = 4.5;
+    const carriageSpacing = 80;
+    const halfVehicleLength = 4;
 
     const pointBehind = (distance) => {
         const point = getTrainHistoryPoint(
@@ -1056,9 +1079,9 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
         context.lineWidth = 0.35;
         context.fillRect(
             -halfVehicleLength * trainScale,
-            -2.5 * trainScale,
+            -2.1 * trainScale,
             halfVehicleLength * 2 * trainScale,
-            5 * trainScale,
+            4.2 * trainScale,
         );
         context.strokeRect(
             -halfVehicleLength * trainScale,
@@ -1068,9 +1091,9 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
         );
         context.fillStyle = "rgba(18, 31, 48, 0.8)";
         context.fillRect(
-            -3.8 * trainScale,
+            -3.4 * trainScale,
             -1.6 * trainScale,
-            7.6 * trainScale,
+            6.8 * trainScale,
             1.05 * trainScale,
         );
         context.restore();
@@ -1202,24 +1225,24 @@ const drawScene = () => {
         const radius = baseRadius * dotScaleFactor;
 
         if (player.trainData) {
-            // derive angle from the buffer segment currently being rendered
+            // Calculate the locomotive heading across a short time window.
+            // Using positions on both sides of the render time blends direction
+            // across nearby updates, so the front turns smoothly instead of snapping.
             let markerAngle =
                 state.previousPlayerPosition[uid]?.angle ?? 0;
             const buf = state.positionBuffer[uid];
             if (buf && buf.length >= 2) {
                 const renderTime = Date.now() - BUFFER_DELAY;
-                for (let i = 0; i < buf.length - 1; i++) {
-                    if (buf[i].t <= renderTime && renderTime < buf[i + 1].t) {
-                        const dx = buf[i + 1].x - buf[i].x;
-                        const dy = buf[i + 1].y - buf[i].y;
-                        // take care of "disco trains" require minimum distance to change angle
-                        if (dx * dx + dy * dy > 1) {
-                            markerAngle = Math.atan2(dy, dx);
-                            if (state.previousPlayerPosition[uid]) {
-                                state.previousPlayerPosition[uid].angle = markerAngle;
-                            }
+                const before = getBufferedPositionAtTime(buf, renderTime - 220);
+                const after = getBufferedPositionAtTime(buf, renderTime + 220);
+                if (before && after) {
+                    const dx = after.x - before.x;
+                    const dy = after.y - before.y;
+                    if (dx * dx + dy * dy > 1) {
+                        markerAngle = Math.atan2(dy, dx);
+                        if (state.previousPlayerPosition[uid]) {
+                            state.previousPlayerPosition[uid].angle = markerAngle;
                         }
-                        break;
                     }
                 }
             }
