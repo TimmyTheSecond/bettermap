@@ -414,7 +414,7 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
             const frontAngle = state.previousPlayerPosition[getPlayerId(player)]?.angle ?? 0;
             const worldPerPixel = getTrainWorldUnitsPerCanvasPixel();
             const carriageScale = 0.32;
-            const carriageSpacing = (11 * carriageScale + 1.1) * worldPerPixel;
+            const carriageSpacing = (8.5 * carriageScale + 0.45) * worldPerPixel;
             const transformScale = Math.abs(transform.a);
             for (let carriageIndex = 1; carriageIndex <= count; carriageIndex++) {
                 const carriageWorld = getTrainHistoryPoint(
@@ -1050,9 +1050,9 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     // Train positions are stored in world coordinates, but vehicle artwork is
     // drawn in canvas pixels. Convert the carriage spacing before walking history.
     const worldPerPixel = getTrainWorldUnitsPerCanvasPixel();
-    const halfLength = 5.5 * trainScale;
-    const halfWidth = 2.5 * trainScale;
-    const carriageSpacing = (halfLength * 2 + 1.1) * worldPerPixel;
+    const halfLength = 4.25 * trainScale;
+    const halfWidth = 2.1 * trainScale;
+    const carriageSpacing = (halfLength * 2 + 0.45) * worldPerPixel;
 
     const pointBehind = (distance) => {
         const point = getTrainHistoryPoint(
@@ -1104,10 +1104,10 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
         );
         context.fillStyle = "rgba(18, 31, 48, 0.8)";
         context.fillRect(
-            -4.2 * trainScale,
-            -2.1 * trainScale,
-            7.8 * trainScale,
-            1.15 * trainScale,
+            -3.25 * trainScale,
+            -1.75 * trainScale,
+            6.5 * trainScale,
+            0.95 * trainScale,
         );
         context.restore();
     }
