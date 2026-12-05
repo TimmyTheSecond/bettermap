@@ -414,7 +414,7 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
             const frontAngle = state.previousPlayerPosition[getPlayerId(player)]?.angle ?? 0;
             const worldPerPixel = getTrainWorldUnitsPerCanvasPixel();
             const carriageScale = 0.32;
-            const carriageSpacing = (8.5 * carriageScale + 0.45) * worldPerPixel;
+            const carriageSpacing = (8.5 * carriageScale + 0.25) * worldPerPixel;
             const transformScale = Math.abs(transform.a);
             for (let carriageIndex = 1; carriageIndex <= count; carriageIndex++) {
                 const carriageWorld = getTrainHistoryPoint(
@@ -1052,7 +1052,7 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     const worldPerPixel = getTrainWorldUnitsPerCanvasPixel();
     const halfLength = 4.25 * trainScale;
     const halfWidth = 2.1 * trainScale;
-    const carriageSpacing = (halfLength * 2 + 0.45) * worldPerPixel;
+    const carriageSpacing = (halfLength * 2 + 0.25) * worldPerPixel;
 
     const pointBehind = (distance) => {
         const point = getTrainHistoryPoint(
