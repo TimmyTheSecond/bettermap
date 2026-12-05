@@ -971,7 +971,7 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     if (carriageCount === 0) return;
 
     // Leave a clearly visible gap between carriage bodies at normal map zoom.
-    const carriageSpacing = 40;
+    const carriageSpacing = 160;
     const halfVehicleLength = 5.5;
 
     const pointBehind = (distance) => {
