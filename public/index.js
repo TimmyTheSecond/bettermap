@@ -412,15 +412,18 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
         if (player.trainData?.carriageAmount > 0) {
             const count = Math.min(30, Math.floor(player.trainData.carriageAmount));
             const frontAngle = state.previousPlayerPosition[getPlayerId(player)]?.angle ?? 0;
+            const worldPerPixel = getTrainWorldUnitsPerCanvasPixel();
+            const carriageScale = 0.32;
+            const carriageSpacing = (11 * carriageScale + 1.1) * worldPerPixel;
             const transformScale = Math.abs(transform.a);
             for (let carriageIndex = 1; carriageIndex <= count; carriageIndex++) {
                 const carriageWorld = getTrainHistoryPoint(
                     getPlayerId(player),
                     displayPos,
-                    72 * carriageIndex,
+                    carriageSpacing * carriageIndex,
                 ) ?? {
-                    x: displayPos.x - Math.cos(frontAngle) * 72 * carriageIndex,
-                    y: displayPos.y - Math.sin(frontAngle) * 72 * carriageIndex,
+                    x: displayPos.x - Math.cos(frontAngle) * carriageSpacing * carriageIndex,
+                    y: displayPos.y - Math.sin(frontAngle) * carriageSpacing * carriageIndex,
                 };
                 const carriageCanvas = worldToCanvas(carriageWorld.x, carriageWorld.y);
                 const carriageScreenX =
@@ -431,7 +434,7 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
                     carriageCanvas.x * transform.b +
                     carriageCanvas.y * transform.d +
                     transform.f;
-                const carriageHitRadius = Math.max(5, 6 * 0.4 * transformScale);
+                const carriageHitRadius = Math.max(4, 3.5 * transformScale);
                 if (Math.hypot(carriageScreenX - canvasX, carriageScreenY - canvasY) <= carriageHitRadius) {
                     return player;
                 }
@@ -975,6 +978,17 @@ const getBufferedPositionAtTime = (buffer, time) => {
     return null;
 };
 
+const getTrainWorldUnitsPerCanvasPixel = () => {
+    const mapAspectRatio = MAP_CONFIG.totalWidth / MAP_CONFIG.totalHeight;
+    const canvasAspectRatio = state.viewWidth / state.viewHeight;
+    const scaleFactor =
+        mapAspectRatio > canvasAspectRatio
+            ? state.viewWidth / MAP_CONFIG.totalWidth
+            : state.viewHeight / MAP_CONFIG.totalHeight;
+    const scaledMapWidth = MAP_CONFIG.totalWidth * scaleFactor;
+    return WORLD_WIDTH / scaledMapWidth;
+};
+
 const getTrainHistoryPoint = (userId, frontPosition, distanceBack) => {
     const samples = state.positionBuffer[userId];
     if (!Array.isArray(samples) || samples.length < 2) return null;
@@ -1033,9 +1047,12 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     );
     if (carriageCount === 0) return;
 
-    // Leave a clearly visible gap between carriage bodies at normal map zoom.
-    const carriageSpacing = 72;
-    const halfVehicleLength = 3.6;
+    // Train positions are stored in world coordinates, but vehicle artwork is
+    // drawn in canvas pixels. Convert the carriage spacing before walking history.
+    const worldPerPixel = getTrainWorldUnitsPerCanvasPixel();
+    const halfLength = 5.5 * trainScale;
+    const halfWidth = 2.5 * trainScale;
+    const carriageSpacing = (halfLength * 2 + 1.1) * worldPerPixel;
 
     const pointBehind = (distance) => {
         const point = getTrainHistoryPoint(
@@ -1043,9 +1060,7 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
             frontPosition,
             distance,
         );
-
         if (point) return point;
-
         return {
             x: frontPosition.x - Math.cos(frontAngle) * distance,
             y: frontPosition.y - Math.sin(frontAngle) * distance,
@@ -1055,11 +1070,9 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     for (let index = 1; index <= carriageCount; index++) {
         const distance = carriageSpacing * index;
         const carriagePosition = pointBehind(distance);
-
-        // Use a short chord through the path at the carriage's location.
-        // This avoids snapping its angle to whichever single WS sample arrived last.
-        const towardFront = pointBehind(Math.max(0, distance - halfVehicleLength));
-        const towardRear = pointBehind(distance + halfVehicleLength);
+        const tangentSampleDistance = Math.max(1, halfLength * worldPerPixel);
+        const towardFront = pointBehind(Math.max(0, distance - tangentSampleDistance));
+        const towardRear = pointBehind(distance + tangentSampleDistance);
         const frontCanvas = worldToCanvas(towardFront.x, towardFront.y);
         const rearCanvas = worldToCanvas(towardRear.x, towardRear.y);
         const angle = Math.atan2(
@@ -1076,25 +1089,25 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
         context.rotate(angle);
         context.fillStyle = color;
         context.strokeStyle = highlighted ? "#ffffff" : "#171717";
-        context.lineWidth = 0.35;
+        context.lineWidth = 0.3;
         context.fillRect(
-            -halfVehicleLength * trainScale,
-            -1.9 * trainScale,
-            halfVehicleLength * 2 * trainScale,
-            3.8 * trainScale,
+            -halfLength,
+            -halfWidth,
+            halfLength * 2,
+            halfWidth * 2,
         );
         context.strokeRect(
-            -halfVehicleLength * trainScale,
-            -1.9 * trainScale,
-            halfVehicleLength * 2 * trainScale,
-            3.8 * trainScale,
+            -halfLength,
+            -halfWidth,
+            halfLength * 2,
+            halfWidth * 2,
         );
         context.fillStyle = "rgba(18, 31, 48, 0.8)";
         context.fillRect(
-            -3.05 * trainScale,
-            -1.6 * trainScale,
-            6.1 * trainScale,
-            1.05 * trainScale,
+            -4.2 * trainScale,
+            -2.1 * trainScale,
+            7.8 * trainScale,
+            1.15 * trainScale,
         );
         context.restore();
     }
