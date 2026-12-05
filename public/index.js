@@ -670,13 +670,20 @@ const createWebSocket = () => {
                         ];
                         state.playerTeleport[uid] = { at: now };
                     } else {
-                        state.positionBuffer[uid].push({
+                        const history = state.positionBuffer[uid];
+                        const lastSampleTime = history.length
+                            ? history[history.length - 1].t
+                            : now - 1;
+                        // Keep timestamps strictly increasing so interpolation
+                        // never divides by zero when updates arrive in one millisecond.
+                        const sampleTime = Math.max(now, lastSampleTime + 1);
+                        history.push({
                             x: toX,
                             y: toY,
-                            t: now,
+                            t: sampleTime,
                         });
-                        // Keep only entries within the last 10 seconds
-                        const cutoff = now - 10000;
+                        // Retain enough route history for the full length of long trains.
+                        const cutoff = now - 60000;
                         state.positionBuffer[uid] = state.positionBuffer[
                             uid
                         ].filter((e) => e.t >= cutoff);
@@ -900,8 +907,11 @@ const getDisplayPosition = (userId, fallback) => {
 
     for (let i = 0; i < buffer.length - 1; i++) {
         if (buffer[i].t <= renderTime && renderTime < buffer[i + 1].t) {
-            const t =
-                (renderTime - buffer[i].t) / (buffer[i + 1].t - buffer[i].t);
+            const interval = buffer[i + 1].t - buffer[i].t;
+            if (interval <= 0) {
+                return { x: buffer[i + 1].x, y: buffer[i + 1].y };
+            }
+            const t = (renderTime - buffer[i].t) / interval;
             return {
                 x: buffer[i].x + (buffer[i + 1].x - buffer[i].x) * t,
                 y: buffer[i].y + (buffer[i + 1].y - buffer[i].y) * t,
