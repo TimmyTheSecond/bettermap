@@ -972,7 +972,7 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
 
     // The locomotive marker is 12 map units long. Keep each carriage at
     // approximately one vehicle-length intervals rather than 118 units.
-    const carriageSpacing = 14;
+    const carriageSpacing = 20;
     const halfVehicleLength = 5.5;
 
     const pointBehind = (distance) => {
