@@ -417,10 +417,10 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
                 const carriageWorld = getTrainHistoryPoint(
                     getPlayerId(player),
                     displayPos,
-                    160 * carriageIndex,
+                    90 * carriageIndex,
                 ) ?? {
-                    x: displayPos.x - Math.cos(frontAngle) * 160 * carriageIndex,
-                    y: displayPos.y - Math.sin(frontAngle) * 160 * carriageIndex,
+                    x: displayPos.x - Math.cos(frontAngle) * 90 * carriageIndex,
+                    y: displayPos.y - Math.sin(frontAngle) * 90 * carriageIndex,
                 };
                 const carriageCanvas = worldToCanvas(carriageWorld.x, carriageWorld.y);
                 const carriageScreenX =
@@ -1011,8 +1011,8 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     if (carriageCount === 0) return;
 
     // Leave a clearly visible gap between carriage bodies at normal map zoom.
-    const carriageSpacing = 110;
-    const halfVehicleLength = 5.5;
+    const carriageSpacing = 90;
+    const halfVehicleLength = 4.5;
 
     const pointBehind = (distance) => {
         const point = getTrainHistoryPoint(
