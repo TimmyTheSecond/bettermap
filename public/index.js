@@ -912,109 +912,131 @@ const getDisplayPosition = (userId, fallback) => {
     return fallback;
 };
 
-const findPositionAlongTrainHistory = (userId, frontPosition, distanceBack) => {
+const getTrainHistoryPoint = (userId, frontPosition, distanceBack) => {
     const samples = state.positionBuffer[userId];
-    if (!Array.isArray(samples) || samples.length === 0) return null;
+    if (!Array.isArray(samples) || samples.length < 2) return null;
 
-    const renderTimestamp = Date.now() - BUFFER_DELAY;
-    const olderSamples = samples
-        .filter((sample) => sample.t < renderTimestamp)
-        .slice()
-        .reverse();
+    const renderTime = Date.now() - BUFFER_DELAY;
+    let segmentIndex = -1;
 
-    let previous = { x: frontPosition.x, y: frontPosition.y };
-    let remainingDistance = distanceBack;
+    for (let i = 0; i < samples.length - 1; i++) {
+        if (samples[i].t <= renderTime && renderTime <= samples[i + 1].t) {
+            segmentIndex = i;
+            break;
+        }
+    }
 
-    for (const sample of olderSamples) {
-        const dx = sample.x - previous.x;
-        const dy = sample.y - previous.y;
-        const segmentDistance = Math.hypot(dx, dy);
+    let cursor = { x: frontPosition.x, y: frontPosition.y };
+    let remaining = distanceBack;
+    let olderIndex = segmentIndex >= 0 ? segmentIndex : samples.length - 1;
 
-        if (segmentDistance < 0.001) continue;
+    if (renderTime < samples[0].t) return null;
+    if (renderTime >= samples[samples.length - 1].t) {
+        olderIndex = samples.length - 1;
+    }
 
-        if (segmentDistance >= remainingDistance) {
-            const fraction = remainingDistance / segmentDistance;
-            const worldPoint = {
-                x: previous.x + dx * fraction,
-                y: previous.y + dy * fraction,
-            };
-            const newerCanvasPoint = worldToCanvas(previous.x, previous.y);
-            const olderCanvasPoint = worldToCanvas(worldPoint.x, worldPoint.y);
+    for (let i = olderIndex; i >= 0; i--) {
+        const sample = samples[i];
+        if (sample.t > renderTime) continue;
 
+        const dx = sample.x - cursor.x;
+        const dy = sample.y - cursor.y;
+        const length = Math.hypot(dx, dy);
+
+        if (length < 0.001) {
+            cursor = { x: sample.x, y: sample.y };
+            continue;
+        }
+
+        if (length >= remaining) {
+            const ratio = remaining / length;
             return {
-                position: worldPoint,
-                angle: Math.atan2(
-                    newerCanvasPoint.y - olderCanvasPoint.y,
-                    newerCanvasPoint.x - olderCanvasPoint.x,
-                ),
+                x: cursor.x + dx * ratio,
+                y: cursor.y + dy * ratio,
             };
         }
 
-        remainingDistance -= segmentDistance;
-        previous = { x: sample.x, y: sample.y };
+        remaining -= length;
+        cursor = { x: sample.x, y: sample.y };
     }
 
     return null;
 };
 
 const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, trainScale, color, highlighted) => {
-    const requestedCount = Number(player.trainData?.carriageAmount) || 0;
-    const carriageCount = Math.max(0, Math.min(30, Math.floor(requestedCount)));
+    const carriageCount = Math.max(
+        0,
+        Math.min(30, Math.floor(Number(player.trainData?.carriageAmount) || 0)),
+    );
     if (carriageCount === 0) return;
 
-    const gapInWorldUnits = 118;
+    // The locomotive marker is 12 map units long. Keep each carriage at
+    // approximately one vehicle-length intervals rather than 118 units.
+    const carriageSpacing = 14;
+    const halfVehicleLength = 5.5;
 
-    for (let index = 1; index <= carriageCount; index++) {
-        const historicalPoint = findPositionAlongTrainHistory(
+    const pointBehind = (distance) => {
+        const point = getTrainHistoryPoint(
             getPlayerId(player),
             frontPosition,
-            gapInWorldUnits * index,
+            distance,
         );
 
-        let carriageWorldPosition;
-        let carriageAngle;
+        if (point) return point;
 
-        if (historicalPoint) {
-            carriageWorldPosition = historicalPoint.position;
-            carriageAngle = historicalPoint.angle;
-        } else {
-            carriageWorldPosition = {
-                x: frontPosition.x - Math.cos(frontAngle) * gapInWorldUnits * index,
-                y: frontPosition.y - Math.sin(frontAngle) * gapInWorldUnits * index,
-            };
-            const frontCanvasPosition = worldToCanvas(
-                frontPosition.x,
-                frontPosition.y,
-            );
-            const carriageCanvasPosition = worldToCanvas(
-                carriageWorldPosition.x,
-                carriageWorldPosition.y,
-            );
-            carriageAngle = Math.atan2(
-                frontCanvasPosition.y - carriageCanvasPosition.y,
-                frontCanvasPosition.x - carriageCanvasPosition.x,
-            );
-        }
+        return {
+            x: frontPosition.x - Math.cos(frontAngle) * distance,
+            y: frontPosition.y - Math.sin(frontAngle) * distance,
+        };
+    };
 
-        const pointOnCanvas = worldToCanvas(
-            carriageWorldPosition.x,
-            carriageWorldPosition.y,
+    for (let index = 1; index <= carriageCount; index++) {
+        const distance = carriageSpacing * index;
+        const carriagePosition = pointBehind(distance);
+
+        // Use a short chord through the path at the carriage's location.
+        // This avoids snapping its angle to whichever single WS sample arrived last.
+        const towardFront = pointBehind(Math.max(0, distance - halfVehicleLength));
+        const towardRear = pointBehind(distance + halfVehicleLength);
+        const frontCanvas = worldToCanvas(towardFront.x, towardFront.y);
+        const rearCanvas = worldToCanvas(towardRear.x, towardRear.y);
+        const angle = Math.atan2(
+            frontCanvas.y - rearCanvas.y,
+            frontCanvas.x - rearCanvas.x,
+        );
+        const canvasPosition = worldToCanvas(
+            carriagePosition.x,
+            carriagePosition.y,
         );
 
         context.save();
-        context.translate(pointOnCanvas.x, pointOnCanvas.y);
-        context.rotate(carriageAngle);
+        context.translate(canvasPosition.x, canvasPosition.y);
+        context.rotate(angle);
         context.fillStyle = color;
         context.strokeStyle = highlighted ? "#ffffff" : "#171717";
         context.lineWidth = 0.65;
-        context.fillRect(-5.2 * trainScale, -2.5 * trainScale, 10.4 * trainScale, 5 * trainScale);
-        context.strokeRect(-5.2 * trainScale, -2.5 * trainScale, 10.4 * trainScale, 5 * trainScale);
+        context.fillRect(
+            -halfVehicleLength * trainScale,
+            -2.5 * trainScale,
+            halfVehicleLength * 2 * trainScale,
+            5 * trainScale,
+        );
+        context.strokeRect(
+            -halfVehicleLength * trainScale,
+            -2.5 * trainScale,
+            halfVehicleLength * 2 * trainScale,
+            5 * trainScale,
+        );
         context.fillStyle = "rgba(18, 31, 48, 0.8)";
-        context.fillRect(-3.8 * trainScale, -1.6 * trainScale, 7.6 * trainScale, 1.05 * trainScale);
+        context.fillRect(
+            -3.8 * trainScale,
+            -1.6 * trainScale,
+            7.6 * trainScale,
+            1.05 * trainScale,
+        );
         context.restore();
     }
 };
-
 const startAnimationLoop = () => {
     if (state.animationFrameId !== null) return;
     const tick = () => {
