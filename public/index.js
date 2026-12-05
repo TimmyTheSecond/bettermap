@@ -1094,7 +1094,7 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
             -3.05 * trainScale,
             -1.6 * trainScale,
             6.1 * trainScale,
-            1.03.8 * trainScale,
+            1.05 * trainScale,
         );
         context.restore();
     }
