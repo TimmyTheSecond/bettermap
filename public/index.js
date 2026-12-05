@@ -982,9 +982,17 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
                 x: frontPosition.x - Math.cos(frontAngle) * gapInWorldUnits * index,
                 y: frontPosition.y - Math.sin(frontAngle) * gapInWorldUnits * index,
             };
+            const frontCanvasPosition = worldToCanvas(
+                frontPosition.x,
+                frontPosition.y,
+            );
+            const carriageCanvasPosition = worldToCanvas(
+                carriageWorldPosition.x,
+                carriageWorldPosition.y,
+            );
             carriageAngle = Math.atan2(
-                Math.sin(frontAngle) * WORLD_HEIGHT / WORLD_WIDTH,
-                Math.cos(frontAngle),
+                frontCanvasPosition.y - carriageCanvasPosition.y,
+                frontCanvasPosition.x - carriageCanvasPosition.x,
             );
         }
 
