@@ -1225,16 +1225,53 @@ const drawScene = () => {
         const radius = baseRadius * dotScaleFactor;
 
         if (player.trainData) {
-            // Calculate the locomotive heading across a short time window.
-            // Using positions on both sides of the render time blends direction
-            // across nearby updates, so the front turns smoothly instead of snapping.
+            // Adapt the heading sample window to the train's measured speed.
+            // Faster trains use a shorter time window; slower trains use a longer
+            // one. This keeps the spatial turning look-ahead consistent at different speeds.
             let markerAngle =
                 state.previousPlayerPosition[uid]?.angle ?? 0;
             const buf = state.positionBuffer[uid];
             if (buf && buf.length >= 2) {
                 const renderTime = Date.now() - BUFFER_DELAY;
-                const before = getBufferedPositionAtTime(buf, renderTime - 220);
-                const after = getBufferedPositionAtTime(buf, renderTime + 220);
+                const speedProbeMs = 120;
+                const speedBefore = getBufferedPositionAtTime(
+                    buf,
+                    renderTime - speedProbeMs,
+                );
+                const speedAfter = getBufferedPositionAtTime(
+                    buf,
+                    renderTime + speedProbeMs,
+                );
+
+                let headingWindowMs = 220;
+                if (speedBefore && speedAfter) {
+                    const speedDistance = Math.hypot(
+                        speedAfter.x - speedBefore.x,
+                        speedAfter.y - speedBefore.y,
+                    );
+                    const speedUnitsPerSecond =
+                        speedDistance / ((speedProbeMs * 2) / 1000);
+
+                    if (speedUnitsPerSecond > 0.1) {
+                        const targetLookAheadDistance = 18;
+                        headingWindowMs = Math.max(
+                            70,
+                            Math.min(
+                                350,
+                                (targetLookAheadDistance / speedUnitsPerSecond) * 1000,
+                            ),
+                        );
+                    }
+                }
+
+                const before = getBufferedPositionAtTime(
+                    buf,
+                    renderTime - headingWindowMs,
+                );
+                const after = getBufferedPositionAtTime(
+                    buf,
+                    renderTime + headingWindowMs,
+                );
                 if (before && after) {
                     const dx = after.x - before.x;
                     const dy = after.y - before.y;
