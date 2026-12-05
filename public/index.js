@@ -1190,7 +1190,7 @@ const drawScene = () => {
 };
 
 const getTileUrl = (_row, column, quality) => {
-    return `/images/columns/${quality}/column-${column}.webp`;
+    return `images/columns/${quality}/column-${column}.webp`;
 };
 
 const loadMapImages = () => {
