@@ -926,12 +926,45 @@ const BUFFER_DELAY = 2600;
 
 const getPlayerId = (player) => String(player.userId ?? player.username ?? "unknown");
 
+// Time-aware cubic interpolation smooths changes in speed across the whole
+// train's shared route timeline. Carriages remain fixed distances behind the
+// front, so they do not receive independent acceleration or deceleration.
+const interpolateBufferedPosition = (buffer, index, time) => {
+    const a = buffer[index];
+    const b = buffer[index + 1];
+    const duration = b.t - a.t;
+    if (duration <= 0) return { x: b.x, y: b.y };
+
+    const previous = buffer[Math.max(0, index - 1)];
+    const next = buffer[Math.min(buffer.length - 1, index + 2)];
+    const ratio = Math.max(0, Math.min(1, (time - a.t) / duration));
+    const t2 = ratio * ratio;
+    const t3 = t2 * ratio;
+
+    const tangent = (before, after) => {
+        const span = after.t - before.t;
+        if (span <= 0) return 0;
+        return (after - before) / span * duration;
+    };
+
+    const interpolateAxis = (key) => {
+        const m0 = tangent(previous, b)[key];
+        const m1 = tangent(a, next)[key];
+        const h00 = 2 * t3 - 3 * t2 + 1;
+        const h10 = t3 - 2 * t2 + ratio;
+        const h01 = -2 * t3 + 3 * t2;
+        const h11 = t3 - t2;
+        return h00 * a[key] + h10 * m0 + h01 * b[key] + h11 * m1;
+    };
+
+    return { x: interpolateAxis("x"), y: interpolateAxis("y") };
+};
+
 const getDisplayPosition = (userId, fallback) => {
     const buffer = state.positionBuffer[userId];
     if (!buffer || buffer.length === 0) return fallback;
 
     const renderTime = Date.now() - BUFFER_DELAY;
-
     if (renderTime <= buffer[0].t) return { x: buffer[0].x, y: buffer[0].y };
     if (renderTime >= buffer[buffer.length - 1].t) {
         const last = buffer[buffer.length - 1];
@@ -940,18 +973,9 @@ const getDisplayPosition = (userId, fallback) => {
 
     for (let i = 0; i < buffer.length - 1; i++) {
         if (buffer[i].t <= renderTime && renderTime < buffer[i + 1].t) {
-            const interval = buffer[i + 1].t - buffer[i].t;
-            if (interval <= 0) {
-                return { x: buffer[i + 1].x, y: buffer[i + 1].y };
-            }
-            const t = (renderTime - buffer[i].t) / interval;
-            return {
-                x: buffer[i].x + (buffer[i + 1].x - buffer[i].x) * t,
-                y: buffer[i].y + (buffer[i + 1].y - buffer[i].y) * t,
-            };
+            return interpolateBufferedPosition(buffer, i, renderTime);
         }
     }
-
     return fallback;
 };
 
@@ -964,15 +988,8 @@ const getBufferedPositionAtTime = (buffer, time) => {
     }
 
     for (let i = 0; i < buffer.length - 1; i++) {
-        const a = buffer[i];
-        const b = buffer[i + 1];
-        if (a.t <= time && time <= b.t) {
-            const duration = b.t - a.t;
-            const ratio = duration > 0 ? (time - a.t) / duration : 1;
-            return {
-                x: a.x + (b.x - a.x) * ratio,
-                y: a.y + (b.y - a.y) * ratio,
-            };
+        if (buffer[i].t <= time && time <= buffer[i + 1].t) {
+            return interpolateBufferedPosition(buffer, i, time);
         }
     }
     return null;
