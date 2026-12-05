@@ -399,8 +399,8 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
         // trains scale with zoom; dots are kept small via scaleFactor
         const hitRadius = player.trainData
             ? Math.max(
-                  2.5,
-                  (Math.hypot(12, 6) / 2) * 0.225 * Math.abs(transform.a),
+                  5,
+                  (Math.hypot(12, 6) / 2) * 0.45 * Math.abs(transform.a),
               )
             : 3 * scaleFactor * Math.abs(transform.a);
 
@@ -413,8 +413,8 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
             const count = Math.min(30, Math.floor(player.trainData.carriageAmount));
             const frontAngle = state.previousPlayerPosition[getPlayerId(player)]?.angle ?? 0;
             const worldPerPixel = getTrainWorldUnitsPerCanvasPixel();
-            const carriageScale = 0.16;
-            const carriageSpacing = (8.5 * carriageScale + 0.225) * worldPerPixel;
+            const carriageScale = 0.32;
+            const carriageSpacing = (8.5 * carriageScale + 0.45) * worldPerPixel;
             const transformScale = Math.abs(transform.a);
             for (let carriageIndex = 1; carriageIndex <= count; carriageIndex++) {
                 const carriageWorld = getTrainHistoryPoint(
@@ -434,7 +434,7 @@ const getPlayerAtPosition = (canvasX, canvasY) => {
                     carriageCanvas.x * transform.b +
                     carriageCanvas.y * transform.d +
                     transform.f;
-                const carriageHitRadius = Math.max(2, 1.75 * transformScale);
+                const carriageHitRadius = Math.max(4, 3.5 * transformScale);
                 if (Math.hypot(carriageScreenX - canvasX, carriageScreenY - canvasY) <= carriageHitRadius) {
                     return player;
                 }
@@ -1052,7 +1052,7 @@ const drawCarriagesFromMovementHistory = (player, frontPosition, frontAngle, tra
     const worldPerPixel = getTrainWorldUnitsPerCanvasPixel();
     const halfLength = 4.25 * trainScale;
     const halfWidth = 2.1 * trainScale;
-    const carriageSpacing = (halfLength * 2 + 0.225) * worldPerPixel;
+    const carriageSpacing = (halfLength * 2 + 0.45) * worldPerPixel;
 
     const pointBehind = (distance) => {
         const point = getTrainHistoryPoint(
@@ -1301,7 +1301,7 @@ const drawScene = () => {
                 player,
                 displayPos,
                 markerAngle,
-                isPinned || isHovered ? 0.18 : 0.16,
+                isPinned || isHovered ? 0.36 : 0.32,
                 getPlayerColor(name),
                 isPinned || isHovered,
             );
@@ -1310,7 +1310,7 @@ const drawScene = () => {
             //  check train.svg. can't access the DOM of a svg within a <img>, but want to be able to dynamically color.
             //  draw the train by hand!
             const trainMarkerDim = { x: 12, y: 6 };
-            const trainScale = isPinned || isHovered ? 0.2 : 0.16;
+            const trainScale = isPinned || isHovered ? 0.4 : 0.32;
             context.translate(canvasPosition.x, canvasPosition.y);
             context.rotate(markerAngle);
             context.scale(trainScale, trainScale);
