@@ -133,6 +133,8 @@ const tooltipElements = {
     playerSection: elements.tooltip.querySelector("#player"),
     destination: elements.tooltip.querySelector("#destination"),
     destinationDiv: elements.tooltip.querySelector("#destination div"),
+    trainLength: elements.tooltip.querySelector("#train-length"),
+    trainLengthDiv: elements.tooltip.querySelector("#train-length div"),
     trainName: elements.tooltip.querySelector("#train-name"),
     headcode: elements.tooltip.querySelector("#headcode"),
     headcodeDiv: elements.tooltip.querySelector("#headcode div"),
@@ -464,6 +466,13 @@ const updateTooltip = (player, isPinned = false) => {
             tooltipElements.destination.style.display = "none";
         }
 
+        const carriageAmount = Math.max(0, Math.floor(Number(player.trainData.carriageAmount) || 0));
+        if (tooltipElements.trainLengthDiv) {
+            tooltipElements.trainLengthDiv.textContent =
+                `${carriageAmount} ${carriageAmount === 1 ? "carriage" : "carriages"}`;
+        }
+        if (tooltipElements.trainLength) tooltipElements.trainLength.style.display = "flex";
+
         if (trainClass && trainClass !== "Unknown") {
             if (tooltipElements.trainClassDiv) tooltipElements.trainClassDiv.textContent = trainClass;
             if (tooltipElements.trainClass) tooltipElements.trainClass.style.display = "flex";
@@ -487,7 +496,7 @@ const updateTooltip = (player, isPinned = false) => {
 
         if (tooltipElements.trainName) tooltipElements.trainName.style.display = "none";
     } else {
-        [tooltipElements.destination, tooltipElements.trainName, tooltipElements.headcode, tooltipElements.trainClass, tooltipElements.speed].forEach((el) => {
+        [tooltipElements.destination, tooltipElements.trainLength, tooltipElements.trainName, tooltipElements.headcode, tooltipElements.trainClass, tooltipElements.speed].forEach((el) => {
             if (el) el.style.display = "none";
         });
     }
