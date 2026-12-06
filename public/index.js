@@ -469,7 +469,7 @@ const updateTooltip = (player, isPinned = false) => {
         const carriageAmount = Math.max(0, Math.floor(Number(player.trainData.carriageAmount) || 0));
         if (tooltipElements.trainLengthDiv) {
             tooltipElements.trainLengthDiv.textContent =
-                `${carriageAmount} ${carriageAmount === 1 ? "carriage" : "carriages"}`;
+                `${carriageAmount} ${carriageAmount === 1 ? "car" : "cars"}`;
         }
         if (tooltipElements.trainLength) tooltipElements.trainLength.style.display = "flex";
 
